@@ -326,12 +326,13 @@ export default function DropdownPage() {
               ['Keyboard', [
                 'Escape closes the open panel from any focus position inside the document.',
                 'Tab moves focus through the trigger and any focusable elements inside the panel naturally.',
+                'With keyboardNavigation: opening moves focus to the aria-current option (or the first); ArrowDown/ArrowUp move between option buttons (wrapping); Home/End jump to the ends; ArrowDown/ArrowUp on the closed trigger open the panel; Tab closes the panel and returns focus to the trigger. Options must be enabled buttons activated via onClick.',
                 'The trigger has a visible focus ring (focus-visible:ring-2 ring-brand-blue/30) for keyboard users.',
               ]],
               ['Semantic Limitation', [
                 'Dropdown accepts arbitrary ReactNode panel content and does not impose role="listbox" or role="option" on its children.',
                 'Consumers are responsible for providing appropriate ARIA semantics for their own panel content.',
-                'Arrow-key option navigation, focus-trap, and automatic focus movement are not implemented and are outside this component\'s scope.',
+                'Arrow-key navigation and focus on open are opt-in via keyboardNavigation (off by default). Focus-trap is not implemented and is outside this component\'s scope.',
               ]],
             ].map(([heading, items]) => (
               <div key={String(heading)}>
@@ -357,6 +358,7 @@ export default function DropdownPage() {
             { name: 'onToggle', type: '() => void',   required: true, description: 'Called when the trigger is clicked. Consumer is responsible for toggling isOpen.' },
             { name: 'onClose',  type: '() => void',   required: true, description: 'Called on outside mousedown or Escape. Consumer sets isOpen to false.' },
             { name: 'children', type: 'ReactNode',    required: true, description: 'Content rendered inside the floating panel. Typically option buttons, but any ReactNode is accepted.' },
+            { name: 'keyboardNavigation', type: 'boolean', required: false, description: 'Opt-in arrow/Home/End/Tab navigation and focus on open. Default false (no change for existing consumers). Options must be enabled buttons using onClick.' },
           ]} />
 
           <div className="rounded-xl border border-slate-200 bg-amber-50 px-5 py-4">

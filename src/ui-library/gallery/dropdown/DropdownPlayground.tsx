@@ -12,6 +12,7 @@ import {
   ControlGroup,
   PlaygroundPanel,
   RadioControl,
+  ToggleControl,
 } from '../components/PlaygroundPanel';
 import { Dropdown } from './Dropdown';
 
@@ -27,18 +28,24 @@ const STATUS_OPTIONS: { value: StatusOption; label: string }[] = [
 export function DropdownPlayground() {
   const [isOpen, setIsOpen] = useState(false);
   const [selected, setSelected] = useState<StatusOption>('all');
+  const [keyboardNavigation, setKeyboardNavigation] = useState(true);
 
   const currentLabel = STATUS_OPTIONS.find((o) => o.value === selected)?.label ?? 'All Statuses';
 
   const controls = (
-    <ControlGroup label="Selected value">
-      <RadioControl<StatusOption>
-        name="selected"
-        value={selected}
-        onChange={(v) => { setSelected(v); setIsOpen(false); }}
-        options={STATUS_OPTIONS}
-      />
-    </ControlGroup>
+    <>
+      <ControlGroup label="Selected value">
+        <RadioControl<StatusOption>
+          name="selected"
+          value={selected}
+          onChange={(v) => { setSelected(v); setIsOpen(false); }}
+          options={STATUS_OPTIONS}
+        />
+      </ControlGroup>
+      <ControlGroup label="Keyboard navigation">
+        <ToggleControl label="keyboardNavigation" value={keyboardNavigation} onChange={setKeyboardNavigation} />
+      </ControlGroup>
+    </>
   );
 
   const preview = (
@@ -58,11 +65,13 @@ export function DropdownPlayground() {
         isOpen={isOpen}
         onToggle={() => setIsOpen((v) => !v)}
         onClose={() => setIsOpen(false)}
+        keyboardNavigation={keyboardNavigation}
       >
         {STATUS_OPTIONS.map((opt) => (
           <button
             key={opt.value}
             type="button"
+            aria-current={selected === opt.value ? 'true' : undefined}
             onClick={() => { setSelected(opt.value); setIsOpen(false); }}
             className={`block w-full text-left px-4 py-2 text-sm font-bold transition-all hover:bg-slate-50 ${
               selected === opt.value ? 'text-brand-blue bg-blue-50/50' : 'text-slate-600'

@@ -16,8 +16,22 @@
  *   - Impose role="listbox" or role="option" on children
  *   - Handle async data
  *
- * Consumers are responsible for the trigger layout, option semantics,
- * and any keyboard navigation within the panel.
+ * Consumers are responsible for the trigger layout and option semantics.
+ * Keyboard navigation within the panel is opt-in via `keyboardNavigation`
+ * (see below); without it the component behaves exactly as before.
+ *
+ * Keyboard navigation (`keyboardNavigation`):
+ *   - Opening moves focus to the option marked `aria-current="true"` (the
+ *     current selection), otherwise the first enabled option.
+ *   - ArrowDown / ArrowUp move between enabled option buttons (wrapping);
+ *     Home / End jump to the first / last.
+ *   - ArrowDown / ArrowUp on the closed trigger open the panel.
+ *   - Tab closes the panel and returns focus to the trigger, so focus is never
+ *     stranded in the portaled panel; the next Tab continues from the trigger.
+ *   - Enter / Space activate the focused button through its own `onClick`; if
+ *     that closes the panel, focus returns to the trigger.
+ *   - Keys pressed inside inputs, textareas, selects or a DatePicker popover
+ *     are left alone.
  *
  * Usage:
  *   <Dropdown
@@ -55,7 +69,16 @@ export interface DropdownProps {
   triggerClassName?: string;
   /** Optional className on the floating panel */
   panelClassName?: string;
+  /**
+   * Opt in to arrow-key / Home / End / Tab navigation inside the panel and focus
+   * on open. Defaults to false so existing consumers are unaffected. Options
+   * must be enabled `<button>` elements activated via `onClick`.
+   */
+  keyboardNavigation?: boolean;
 }
+
+const OPTION_SELECTOR = 'button:not(:disabled)';
+const NATIVE_INPUT_SELECTOR = 'input, textarea, select, [contenteditable="true"], .pis-datepicker-popover';
 
 export function Dropdown({
   trigger,
@@ -65,6 +88,7 @@ export function Dropdown({
   children,
   triggerClassName = '',
   panelClassName = '',
+  keyboardNavigation = false,
 }: DropdownProps) {
   const ref = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -186,12 +210,79 @@ export function Dropdown({
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
+  // Opt-in: once the panel is mounted and visible, move focus to the current
+  // option (aria-current) or the first enabled one. Waits for `positioned`.
+  useEffect(() => {
+    if (!keyboardNavigation || !isOpen || !positioned) return;
+    // focus() on an element whose computed visibility is still `hidden` silently does
+    // nothing, and option buttons commonly carry `transition-all`, which delays the
+    // inherited hidden -> visible change. Retry each frame until focus lands.
+    // ponytail: bounded at ~20 frames (~330ms); a longer visibility transition would
+    // leave focus on the trigger (the panel still works by mouse and Tab).
+    let raf = 0;
+    let attempts = 0;
+    const tryFocus = () => {
+      const options = panelRef.current?.querySelectorAll<HTMLElement>(OPTION_SELECTOR);
+      if (!options || options.length === 0) return;
+      const target = Array.from(options).find((o) => o.getAttribute('aria-current') === 'true') ?? options[0];
+      target.focus();
+      if (document.activeElement !== target && ++attempts < 20) raf = requestAnimationFrame(tryFocus);
+    };
+    raf = requestAnimationFrame(tryFocus);
+    return () => cancelAnimationFrame(raf);
+  }, [keyboardNavigation, isOpen, positioned]);
+
+  // Opt-in: when an option closes the panel (e.g. Enter on a choice), the focused
+  // button unmounts and focus falls to <body>. Return it to the trigger, but only in
+  // that case, so a click on another control keeps its own focus.
+  const wasOpenRef = useRef(isOpen);
+  useEffect(() => {
+    const wasOpen = wasOpenRef.current;
+    wasOpenRef.current = isOpen;
+    if (!keyboardNavigation || !wasOpen || isOpen) return;
+    if (!document.activeElement || document.activeElement === document.body) triggerRef.current?.focus();
+  }, [keyboardNavigation, isOpen]);
+
+  const handleTriggerKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (!keyboardNavigation || isOpen) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      onToggle();
+    }
+  };
+
+  const handlePanelKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!keyboardNavigation) return;
+    if ((e.target as Element).closest?.(NATIVE_INPUT_SELECTOR)) return;
+    if (e.key === 'Tab') {
+      // The panel is portaled to <body>, so natural tab order would leave the page
+      // region. Close and hand focus back to the trigger instead.
+      e.preventDefault();
+      onClose();
+      triggerRef.current?.focus();
+      return;
+    }
+    const keys = ['ArrowDown', 'ArrowUp', 'Home', 'End'];
+    if (!keys.includes(e.key)) return;
+    const options = Array.from(panelRef.current?.querySelectorAll<HTMLElement>(OPTION_SELECTOR) ?? []);
+    if (options.length === 0) return;
+    e.preventDefault();
+    const index = options.indexOf(document.activeElement as HTMLElement);
+    let next: number;
+    if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = options.length - 1;
+    else if (e.key === 'ArrowDown') next = index < 0 ? 0 : (index + 1) % options.length;
+    else next = index <= 0 ? options.length - 1 : index - 1;
+    options[next].focus();
+  };
+
   return (
     <div className="relative inline-block" ref={ref}>
       <button
         ref={triggerRef}
         type="button"
         onClick={onToggle}
+        onKeyDown={handleTriggerKeyDown}
         aria-expanded={isOpen}
         aria-haspopup="true"
         aria-controls={isOpen ? panelId : undefined}
@@ -209,6 +300,7 @@ export function Dropdown({
         <div
           id={panelId}
           ref={panelRef}
+          onKeyDown={handlePanelKeyDown}
           style={{ ...panelStyle, visibility: positioned ? 'visible' : 'hidden' }}
           className={cn(
             'w-max max-w-[calc(100vw-16px)] max-h-[280px] overflow-y-auto',
