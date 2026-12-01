@@ -13,7 +13,7 @@
  *
  * DIWA continues to own:
  *   - Public API: isOpen, onClose, title, icon, subtitle, headerMeta,
- *                 footer, onSubmit, submitLabel, submittingLabel, submitting,
+ *                 footer, onSubmit, submitLabel, submittingLabel, submitting, submitDisabled,
  *                 danger, error, maxWidth, closeLabel, children
  *   - Backdrop visual treatment
  *   - Panel visual treatment (border, radius, shadow, max-height, max-width)
@@ -44,6 +44,8 @@ export interface ModalProps {
   submitLabel?: string;
   submittingLabel?: string;
   submitting?: boolean;
+  /** Disables the built-in Submit button without changing its label (e.g. a required choice is missing). */
+  submitDisabled?: boolean;
   danger?: boolean;
   error?: string;
   maxWidth?: string;
@@ -73,6 +75,7 @@ export default function Modal({
   submitLabel     = 'Submit',
   submittingLabel = 'Saving...',
   submitting      = false,
+  submitDisabled  = false,
   danger          = false,
   error,
   maxWidth        = 'max-w-xl',
@@ -99,7 +102,7 @@ export default function Modal({
       </button>
       <button
         type="submit"
-        disabled={submitting}
+        disabled={submitting || submitDisabled}
         className={cn(
           'px-4 py-2 text-sm font-bold text-white rounded-md transition-all focus-visible:outline-none focus-visible:ring-2 disabled:opacity-60 disabled:cursor-not-allowed',
           danger

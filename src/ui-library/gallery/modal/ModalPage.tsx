@@ -623,6 +623,7 @@ const [trigger, setTrigger] = useState<HTMLElement | null>(null);
             { name: 'submitLabel',      type: 'string',               default: "'Submit'", description: 'Submit button label.' },
             { name: 'submittingLabel',  type: 'string',               default: "'Saving...'", description: 'Submit button label while submitting.' },
             { name: 'submitting',       type: 'boolean',              default: 'false', description: 'Disables submit button when true.' },
+            { name: 'submitDisabled',  type: 'boolean',              default: 'false', description: 'Disables the built-in Submit button without switching to the submitting label. Use when a required choice is missing.' },
             { name: 'danger',           type: 'boolean',              default: 'false', description: 'Rose icon badge, rose title, rose submit button.' },
             { name: 'error',            type: 'string',               description: 'Inline error message rendered above children.' },
             { name: 'maxWidth',         type: 'string',               default: "'max-w-xl'", description: 'Tailwind max-w class. Common: max-w-sm (confirm), max-w-xl (default), max-w-4xl (large form).' },
