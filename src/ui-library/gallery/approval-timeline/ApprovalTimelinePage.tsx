@@ -129,7 +129,7 @@ export default function ApprovalTimelinePage() {
           ]} />
           <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs">
             <p className="font-bold text-slate-600 mb-2">ApprovalStep.status values</p>
-            <p className="font-mono text-slate-500">'pending' | 'approved' | 'rejected' | 'cancelled' | 'verified' | 'current'</p>
+            <p className="font-mono text-slate-500">'pending' | 'approved' | 'rejected' | 'cancelled' | 'verified' | 'current' | 'upcoming'</p>
           </div>
         </GallerySection>
 

@@ -24,7 +24,9 @@ export type ApprovalStepStatus =
   | 'rejected'
   | 'cancelled'
   | 'verified'
-  | 'current';
+  | 'current'
+  /** A configured step that has not started yet (a later step in the route). */
+  | 'upcoming';
 
 export interface ApprovalStep {
   id: string;
@@ -48,6 +50,7 @@ const STATUS_ICON: Record<ApprovalStepStatus, ReactNode> = {
   cancelled: <Ban size={12} strokeWidth={2.5} />,
   pending:   <span className="block h-2 w-2 rounded-full bg-slate-400" />,
   current:   <Clock size={12} strokeWidth={2.5} />,
+  upcoming:  <span className="block h-1.5 w-1.5 rounded-full bg-slate-300" />,
 };
 
 const STATUS_NODE: Record<ApprovalStepStatus, string> = {
@@ -57,6 +60,7 @@ const STATUS_NODE: Record<ApprovalStepStatus, string> = {
   cancelled: 'bg-slate-400 text-white',
   pending:   'bg-white border-2 border-slate-300 text-slate-400',
   current:   'bg-brand-blue text-white animate-pulse',
+  upcoming:  'bg-white border-2 border-dashed border-slate-300 text-slate-300',
 };
 
 const STATUS_LABEL: Record<ApprovalStepStatus, string> = {
@@ -66,6 +70,7 @@ const STATUS_LABEL: Record<ApprovalStepStatus, string> = {
   cancelled: 'Cancelled',
   pending:   'Pending',
   current:   'In Review',
+  upcoming:  'Upcoming',
 };
 
 export function ApprovalTimeline({
